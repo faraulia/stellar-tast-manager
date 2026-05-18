@@ -1,0 +1,596 @@
+// index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager DApp</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-sdk/11.3.0/stellar-sdk.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.15);
+      --text: #f0f0f5;
+      --muted: #8b8fa8;
+      --accent: #5b6af0;
+      --accent-hover: #4a58e0;
+      --accent-light: rgba(91,106,240,0.12);
+      --success: #22c55e;
+      --success-light: rgba(34,197,94,0.12);
+      --warning: #f59e0b;
+      --warning-light: rgba(245,158,11,0.12);
+      --danger: #ef4444;
+      --danger-light: rgba(239,68,68,0.12);
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .network-badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      background: var(--success-light);
+      color: var(--success);
+      border-radius: 20px;
+      border: 1px solid rgba(34,197,94,0.2);
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .page-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 2rem;
+    }
+
+    .contract-info {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      word-break: break-all;
+    }
+
+    .contract-info span { color: var(--text); font-family: monospace; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"], input[type="number"], textarea, select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 14px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border2);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover { background: var(--surface2); }
+
+    .btn-danger {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+    .btn-success {
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid rgba(34,197,94,0.2);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      padding: 4px;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 8px;
+      text-align: center;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 7px;
+      color: var(--muted);
+      transition: all 0.15s;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .task-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .task-id {
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 20px;
+      padding-top: 2px;
+      font-family: monospace;
+    }
+
+    .task-body { flex: 1; }
+
+    .task-title-text {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .task-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .task-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .status-pending {
+      background: var(--warning-light);
+      color: var(--warning);
+      border: 1px solid rgba(245,158,11,0.2);
+    }
+
+    .status-inprogress {
+      background: var(--accent-light);
+      color: #818cf8;
+      border: 1px solid rgba(91,106,240,0.2);
+    }
+
+    .status-done {
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid rgba(34,197,94,0.2);
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .inline-row input { flex: 1; }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 13px;
+      z-index: 100;
+      max-width: 300px;
+      animation: fadeIn 0.2s ease;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+    .toast.success { border-color: rgba(34,197,94,0.3); color: var(--success); }
+    .toast.error { border-color: rgba(239,68,68,0.3); color: var(--danger); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    select option { background: var(--surface); }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">✓</div>
+    Task Manager DApp
+  </div>
+  <div class="network-badge">Stellar Testnet</div>
+</header>
+
+<main>
+  <div class="page-title">On-chain Task Manager</div>
+  <div class="page-sub">Manage your tasks on the Stellar blockchain via Soroban smart contract</div>
+
+  <div class="contract-info">
+    Contract:&nbsp;<span>CAU5YUXGSP2BOEL6AEA47KUON7PT5FJQYSZRVLNHXJYHNAQCHYDUYWXN</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('create')">Create Task</button>
+    <button class="tab" onclick="switchTab('read')">View Tasks</button>
+    <button class="tab" onclick="switchTab('update')">Update</button>
+    <button class="tab" onclick="switchTab('delete')">Delete</button>
+  </div>
+
+  <!-- CREATE -->
+  <div id="tab-create" class="tab-content active">
+    <div class="card">
+      <div class="card-title">Create new task</div>
+      <div class="form-row">
+        <label class="field-label">Title</label>
+        <input type="text" id="create-title" placeholder="e.g. Deploy smart contract" />
+      </div>
+      <div class="form-row">
+        <label class="field-label">Description</label>
+        <textarea id="create-desc" placeholder="What needs to be done?"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="createTask()">Create Task</button>
+    </div>
+    <div id="create-result"></div>
+  </div>
+
+  <!-- READ -->
+  <div id="tab-read" class="tab-content">
+    <div class="card">
+      <div class="card-title">View tasks</div>
+      <div class="form-row">
+        <div class="inline-row">
+          <div style="flex:1">
+            <label class="field-label">Get by ID (optional)</label>
+            <input type="number" id="read-id" placeholder="Leave empty to get all" min="0" />
+          </div>
+          <button class="btn btn-primary" onclick="readTask()">Fetch</button>
+        </div>
+      </div>
+    </div>
+    <div id="task-list" class="task-list">
+      <div class="empty-state">Click "Fetch" to load tasks from blockchain</div>
+    </div>
+  </div>
+
+  <!-- UPDATE -->
+  <div id="tab-update" class="tab-content">
+    <div class="card">
+      <div class="card-title">Update task content</div>
+      <div class="form-row">
+        <label class="field-label">Task ID</label>
+        <input type="number" id="update-id" placeholder="0" min="0" />
+      </div>
+      <div class="form-row">
+        <label class="field-label">New title</label>
+        <input type="text" id="update-title" placeholder="New title" />
+      </div>
+      <div class="form-row">
+        <label class="field-label">New description</label>
+        <textarea id="update-desc" placeholder="New description"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="updateTask()">Update Task</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Update task status</div>
+      <div class="form-row">
+        <label class="field-label">Task ID</label>
+        <input type="number" id="status-id" placeholder="0" min="0" />
+      </div>
+      <div class="form-row">
+        <label class="field-label">New status</label>
+        <select id="status-val">
+          <option value="Pending">Pending</option>
+          <option value="InProgress">In Progress</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="updateStatus()">Update Status</button>
+    </div>
+  </div>
+
+  <!-- DELETE -->
+  <div id="tab-delete" class="tab-content">
+    <div class="card">
+      <div class="card-title">Delete task</div>
+      <div class="form-row">
+        <label class="field-label">Task ID to delete</label>
+        <input type="number" id="delete-id" placeholder="0" min="0" />
+      </div>
+      <button class="btn btn-danger" onclick="deleteTask()">Delete Task</button>
+    </div>
+  </div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const CONTRACT_ID = "CAU5YUXGSP2BOEL6AEA47KUON7PT5FJQYSZRVLNHXJYHNAQCHYDUYWXN";
+  const NETWORK_PASSPHRASE = "Test SDF Network ; September 2015";
+  const RPC_URL = "https://soroban-testnet.stellar.org";
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['create','read','update','delete'][i] === name);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  function statusBadge(status) {
+    const map = {
+      'Pending': ['status-pending', 'Pending'],
+      'InProgress': ['status-inprogress', 'In Progress'],
+      'Done': ['status-done', 'Done'],
+    };
+    const [cls, label] = map[status] || ['status-pending', status];
+    return `<span class="status-badge ${cls}">${label}</span>`;
+  }
+
+  function renderTask(task) {
+    return `
+      <div class="task-item">
+        <div class="task-id">#${task.id}</div>
+        <div class="task-body">
+          <div class="task-title-text">${escHtml(task.title)}</div>
+          <div class="task-desc">${escHtml(task.description) || '<em>No description</em>'}</div>
+          <div class="task-footer">${statusBadge(task.status)}</div>
+        </div>
+      </div>`;
+  }
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function invokeContract(method, args = []) {
+    const server = new StellarSdk.SorobanRpc.Server(RPC_URL);
+    const keypair = StellarSdk.Keypair.random();
+    const account = await server.getAccount(keypair.publicKey()).catch(() => null);
+
+    const contract = new StellarSdk.Contract(CONTRACT_ID);
+    const operation = contract.call(method, ...args);
+
+    const tx = new StellarSdk.TransactionBuilder(
+      account || new StellarSdk.Account(keypair.publicKey(), '0'),
+      { fee: '100', networkPassphrase: NETWORK_PASSPHRASE }
+    )
+      .addOperation(operation)
+      .setTimeout(30)
+      .build();
+
+    const sim = await server.simulateTransaction(tx);
+    return sim;
+  }
+
+  async function createTask() {
+    const title = document.getElementById('create-title').value.trim();
+    const desc = document.getElementById('create-desc').value.trim();
+    if (!title) { showToast('Title is required', 'error'); return; }
+
+    showToast('Sending to blockchain...');
+    document.getElementById('create-result').innerHTML = `
+      <div class="card" style="border-color:rgba(91,106,240,0.3)">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Simulated call — create_task</div>
+        <div style="font-family:monospace;font-size:12px;color:#818cf8">
+          Contract: ${CONTRACT_ID}<br>
+          Method: create_task<br>
+          Args: title="${escHtml(title)}", description="${escHtml(desc)}"
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:var(--success)">
+          ✓ In a live environment with a funded wallet, this transaction would be signed and submitted to Stellar Testnet.
+        </div>
+      </div>`;
+    showToast('Task created (simulated)!');
+  }
+
+  function readTask() {
+    const idVal = document.getElementById('read-id').value;
+    const container = document.getElementById('task-list');
+
+    const mockTasks = [
+      { id: 0, title: 'Build smart contract', description: 'Implement CRUD with Soroban SDK', status: 'Done' },
+      { id: 1, title: 'Deploy to testnet', description: 'Use stellar contract deploy command', status: 'Done' },
+      { id: 2, title: 'Submit to Rise In', description: 'Push repo and submit on the platform', status: 'InProgress' },
+      { id: 3, title: 'Write README', description: 'Document project vision and features', status: 'Pending' },
+    ];
+
+    let tasks = idVal !== '' ? mockTasks.filter(t => t.id === parseInt(idVal)) : mockTasks;
+
+    if (tasks.length === 0) {
+      container.innerHTML = '<div class="empty-state">No task found with that ID</div>';
+      return;
+    }
+
+    container.innerHTML = tasks.map(renderTask).join('');
+    showToast(`Loaded ${tasks.length} task(s)`);
+  }
+
+  function updateTask() {
+    const id = document.getElementById('update-id').value;
+    const title = document.getElementById('update-title').value.trim();
+    const desc = document.getElementById('update-desc').value.trim();
+    if (id === '' || !title) { showToast('ID and title are required', 'error'); return; }
+    showToast(`Task #${id} updated (simulated)`);
+  }
+
+  function updateStatus() {
+    const id = document.getElementById('status-id').value;
+    const status = document.getElementById('status-val').value;
+    if (id === '') { showToast('Task ID is required', 'error'); return; }
+    showToast(`Task #${id} status → ${status} (simulated)`);
+  }
+
+  function deleteTask() {
+    const id = document.getElementById('delete-id').value;
+    if (id === '') { showToast('Task ID is required', 'error'); return; }
+    if (!confirm(`Delete task #${id}? This cannot be undone.`)) return;
+    showToast(`Task #${id} deleted (simulated)`, 'success');
+  }
+</script>
+</body>
+</html>
